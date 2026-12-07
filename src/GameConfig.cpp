@@ -64,6 +64,15 @@ namespace {
         {180.0f, 10, Rules::RewardDifficult, 50.0f, 12.0f},   // medium: a bit higher (was 150)
         {900.0f, 25, Rules::RewardBoss,      35.0f, 18.0f}    // boss: much higher (was 600)
     }};
+
+    const std::array<BossStats, 6> kBossStats = {{
+        {"SCORPION TYRANT",    2500.0f, 100, 1000, 30.0f, 0.25f, 73.0f,  94.0f, 2, 4.0f},
+        {"SUN PHARAOH",        5000.0f, 200, 3000, 36.0f, 0.40f, 48.0f,  96.0f, 2, 4.0f},
+        {"ELDER TREANT",       2500.0f, 100, 1000, 30.0f, 0.25f, 53.0f, 106.0f, 2, 3.5f},
+        {"IRONFANG WARLORD",   5000.0f, 200, 3000, 36.0f, 0.40f, 49.0f,  98.0f, 2, 4.5f},
+        {"CERBERUS",           2500.0f, 100, 1000, 30.0f, 0.25f, 70.0f, 100.0f, 2, 5.0f},
+        {"INFERNAL OVERLORD",  5000.0f, 300, 5000, 30.0f, 0.50f, 57.0f, 108.0f, 2, 4.0f}
+    }};
 }
 
 const MapConfig& GetMapConfig(MapType map) {
@@ -78,4 +87,9 @@ const TowerStats& GetTowerStats(int line, int level) {
 
 const EnemyStats& GetEnemyStats(int kind) {
     return kEnemyStats[static_cast<std::size_t>(std::clamp(kind, 0, 2))];
+}
+
+const BossStats& GetBossStats(BossType type) {
+    const int index = static_cast<int>(type) - 1;
+    return kBossStats[static_cast<std::size_t>(std::clamp(index, 0, 5))];
 }

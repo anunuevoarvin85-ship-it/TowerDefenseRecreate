@@ -1,4 +1,4 @@
-#include "cheat.h"
+#include "cheat.hpp"
 #include "../src/Constants.hpp"
 #include "../src/Enemy.hpp"
 #include "../src/GameMap.hpp"
@@ -182,8 +182,8 @@ bool CheatSystem::IsNearPath(Vector2 position, const std::vector<WaypointPath> &
 }
 
 ElementalPlacement CheatSystem::PlaceSelected(Vector2 position,
-                                              const std::vector<WaypointPath> &paths,
-                                              std::vector<Enemy> &enemies)
+    const std::vector<WaypointPath> &paths,
+    std::vector<Enemy> &enemies)
 {
     if (!m_hasSelection)
         return ElementalPlacement::NONE;
@@ -234,9 +234,9 @@ void CheatSystem::Update(float dt, std::vector<Enemy> &enemies)
     }
 
     m_fields.erase(std::remove_if(m_fields.begin(), m_fields.end(),
-                                  [](const Field &field)
-                                  { return field.age >= field.lifetime; }),
-                   m_fields.end());
+    [](const Field &field)
+    { return field.age >= field.lifetime; }),
+    m_fields.end());
 }
 
 void CheatSystem::Draw(const GameMap &map) const
@@ -260,7 +260,7 @@ void CheatSystem::Draw(const GameMap &map) const
         const Color color = FieldColor(field.type);
         DrawCircleV(center, kAreaRadius * scale, Fade(color, 0.12f * fade));
         DrawCircleLines(static_cast<int>(center.x), static_cast<int>(center.y),
-                        kAreaRadius * scale, Fade(color, 0.65f * fade));
+        kAreaRadius * scale, Fade(color, 0.65f * fade));
         const Rectangle destination{center.x - width / 2.0f, center.y - height / 2.0f, width, height};
         DrawTexturePro(texture, source, destination, Vector2{0.0f, 0.0f}, 0.0f, Fade(WHITE, fade));
     }

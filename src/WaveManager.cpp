@@ -6,18 +6,34 @@
 namespace {
     constexpr float kFirstSpawnDelay = 0.8f;   // seconds after pressing Start Wave
 
-    // Bosses on the boss waves. Rows = map (by entrances: Forest 1, Desert 2, Devil 3).
-    // Columns = wave 5, wave 10, wave 15, wave 20. Edit these numbers freely.
-    const std::array<std::array<int, 4>, 3> kBossCount = {{
-        {1, 1, 1, 1},   // Forest
-        {1, 1, 1, 2},   // Desert
-        {1, 1, 2, 3}    // Devil
+    // Generic enemies on waves 5 and 15 retain their existing map-dependent counts.
+    const std::array<std::array<int, 2>, 3> kBossCount = {{
+        {1, 1},   // Forest
+        {1, 1},   // Desert
+        {1, 2}    // Devil
     }};
 
     int BossesForWave(int entrances, int wave) {
         const std::size_t row = static_cast<std::size_t>(std::clamp(entrances, 1, 3) - 1);
-        const std::size_t col = static_cast<std::size_t>(wave / 5 - 1);   // 5->0, 10->1, 15->2, 20->3
+        const std::size_t col = static_cast<std::size_t>(wave == 15 ? 1 : 0);
         return kBossCount[row][col];
+    }
+
+    BossType BossForWave(MapType map, int wave) {
+        if (wave == 10) {
+            switch (map) {
+                case MapType::DESERT: return BossType::SCORPION_TYRANT;
+                case MapType::FOREST: return BossType::ELDER_TREANT;
+                case MapType::DEVIL:  return BossType::CERBERUS;
+            }
+        } else if (wave == 20) {
+            switch (map) {
+                case MapType::DESERT: return BossType::SUN_PHARAOH;
+                case MapType::FOREST: return BossType::IRONFANG_WARLORD;
+                case MapType::DEVIL:  return BossType::INFERNAL_OVERLORD;
+            }
+        }
+        return BossType::NONE;
     }
 
     // Which regular enemy is number i (0-based) in this wave? 0 = easy, 1 = medium.
@@ -32,7 +48,8 @@ namespace {
     }
 }
 
-void WaveManager::Reset(int entranceCount) {
+void WaveManager::Reset(MapType map, int entranceCount) {
+    m_map = map;
     m_entrances = std::max(1, entranceCount);
     m_phase = Phase::WAITING;
     m_wave = 0;
@@ -55,8 +72,10 @@ void WaveManager::StartNextWave() {
     for (int i = 0; i < normals; ++i)
         m_queue.push_back({NormalKind(m_wave, i), i % m_entrances, scale});
 
-    if (m_wave % 5 == 0) {
-        
+    if (m_wave == 10 || m_wave == 20) {
+        const BossType boss = BossForWave(m_map, m_wave);
+        m_queue.push_back({2, (normals % m_entrances), 1.0f, boss});
+    } else if (m_wave == 5 || m_wave == 15) {
         const int bosses = BossesForWave(m_entrances, m_wave);
         for (int b = 0; b < bosses; ++b)
             m_queue.push_back({2, b % m_entrances, scale});

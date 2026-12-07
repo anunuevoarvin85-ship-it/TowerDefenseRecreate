@@ -6,6 +6,7 @@
 #include <cctype>
 #include <cstddef>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -92,6 +93,19 @@ namespace {
 }
 
 MapAssets::MapAssets() {
+    const std::array<std::pair<const char*, const char*>, 6> bossAssets = {{
+        {"Desert Boss", "scorpion_tyrant"},
+        {"Desert Boss", "sun_pharaoh"},
+        {"Forrest Boss", "elder_treant"},
+        {"Forrest Boss", "ironfang_warlord"},
+        {"Hell Boss", "cerberus"},
+        {"Hell Boss", "infernal_overlord"}
+    }};
+    for (std::size_t i = 0; i < bossAssets.size(); ++i) {
+        const std::string dir = std::string("assets/textures/boss/") + bossAssets[i].first;
+        m_bosses[i] = Load(dir, bossAssets[i].second);
+    }
+
     for (int m = 0; m < MapCount; ++m) {
         const MapType type = static_cast<MapType>(m);
         const MapConfig& cfg = GetMapConfig(type);
@@ -125,6 +139,13 @@ MapAssets::MapAssets() {
 const Texture2D* MapAssets::Enemy(MapType map, int kind) const {
     if (kind < 0 || kind > 2) return nullptr;
     const TextureHandle& h = m_enemies[static_cast<std::size_t>(map)][static_cast<std::size_t>(kind)];
+    return h.IsLoaded() ? &h.Get() : nullptr;
+}
+
+const Texture2D* MapAssets::Boss(BossType type) const {
+    const int index = static_cast<int>(type) - 1;
+    if (index < 0 || static_cast<std::size_t>(index) >= m_bosses.size()) return nullptr;
+    const TextureHandle& h = m_bosses[static_cast<std::size_t>(index)];
     return h.IsLoaded() ? &h.Get() : nullptr;
 }
 

@@ -17,11 +17,12 @@ namespace {
     float BarHeight(int kind) { return kind == 2 ? 9.0f  : (kind == 1 ? 6.0f  : 5.0f); }
 }
 
-Enemy::Enemy(const WaypointPath* path, int kind, int id, float healthScale)
+Enemy::Enemy(const WaypointPath* path, int kind, int id, float healthScale, BossType bossType)
     : m_path(path),
       m_pos(path->empty() ? Vector2{0.0f, 0.0f} : path->front()),
       m_kind(kind),
-      m_id(id) {
+      m_id(id),
+      m_bossType(bossType) {
     const EnemyStats& st = GetEnemyStats(kind);
     m_maxHealth = st.health * healthScale;
     m_health    = m_maxHealth;
@@ -29,12 +30,28 @@ Enemy::Enemy(const WaypointPath* path, int kind, int id, float healthScale)
     m_radius    = st.radius;
     m_reward    = st.reward;
     m_damage    = st.damage;
+    if (m_bossType != BossType::NONE) {
+        const BossStats& boss = GetBossStats(m_bossType);
+        m_maxHealth = boss.health * healthScale;
+        m_health = m_maxHealth;
+        m_speed = boss.speed;
+        m_radius = boss.radius;
+        m_reward = boss.reward;
+        m_damage = boss.damage;
+        m_defense = boss.defense;
+        m_spriteHeight = boss.spriteHeight;
+    }
     if (path->size() < 2) m_reachedEnd = true;   // nothing to walk
+}
+
+Vector2 Enemy::GetCenter() const {
+    const float lift = m_bossType == BossType::NONE ? 12.0f : m_spriteHeight * 0.52f;
+    return Vector2{m_pos.x, m_pos.y - lift};
 }
 
 void Enemy::TakeDamage(float amount) {
     if (IsDead()) return;
-    m_health -= amount;
+    m_health -= amount * (1.0f - m_defense);
     m_hitFlash = kHitFlashTime;
 }
 
@@ -63,6 +80,7 @@ void Enemy::PushBack(float distance) {
         if (remaining < length) {
             m_pos = Vector2Add(start, Vector2Scale(segment, remaining / length));
             m_target = i;
+            m_facingLeft = segment.x < 0.0f;
             return;
         }
         remaining -= length;
@@ -75,6 +93,7 @@ void Enemy::PushBack(float distance) {
 
 void Enemy::Update(float dt) {
     if (m_hitFlash > 0.0f) m_hitFlash -= dt;
+    m_animationTime += dt;
     if (m_reachedEnd) return;
 
     if (m_stunTimer > 0.0f) {
@@ -95,12 +114,14 @@ void Enemy::Update(float dt) {
         const float dist = Vector2Length(toTarget);
 
         if (dist <= remaining) {
+            if (std::abs(toTarget.x) > 0.001f) m_facingLeft = toTarget.x < 0.0f;
             m_pos = target;
             remaining -= dist;
             m_travelled += dist;
             ++m_target;
             if (m_target >= m_path->size()) m_reachedEnd = true;
         } else {
+            if (std::abs(toTarget.x) > 0.001f) m_facingLeft = toTarget.x < 0.0f;
             m_pos = Vector2Add(m_pos, Vector2Scale(toTarget, remaining / dist));
             m_travelled += remaining;
             remaining = 0.0f;
@@ -112,8 +133,8 @@ void Enemy::Draw(const GameMap& map, const Texture2D* tex) const {
     const Vector2 s = map.ToScreen(m_pos);
     const float k = map.GetScale();
 
-    float height = SpriteHeight(m_kind) * k;
-    if (tex) {
+    float height = (m_bossType == BossType::NONE ? SpriteHeight(m_kind) : m_spriteHeight) * k;
+    if (tex && m_bossType == BossType::NONE) {
         // Keep very wide sprites from becoming huge
         const float aspect = static_cast<float>(tex->width) / static_cast<float>(tex->height);
         if (aspect > kMaxAspect) height *= kMaxAspect / aspect;
@@ -128,11 +149,23 @@ void Enemy::Draw(const GameMap& map, const Texture2D* tex) const {
     const Color tint{255, g, g, 255};
 
     const Vector2 anchor{s.x, s.y + 10.0f * k};   // the feet
-    if (tex) DrawSpriteBottom(*tex, anchor, height, tint);
+    if (tex && m_bossType != BossType::NONE) {
+        const BossStats& boss = GetBossStats(m_bossType);
+        const int frames = std::max(1, boss.animationFrames);
+        const float frameWidth = static_cast<float>(tex->width) / static_cast<float>(frames);
+        const int frame = static_cast<int>(m_animationTime * boss.animationSpeed) % frames;
+        const float sourceX = static_cast<float>(frame) * frameWidth;
+        const Rectangle src{m_facingLeft ? sourceX + frameWidth : sourceX, 0.0f,
+                            m_facingLeft ? -frameWidth : frameWidth, static_cast<float>(tex->height)};
+        const float width = height * frameWidth / static_cast<float>(tex->height);
+        const Rectangle dest{anchor.x - width / 2.0f, anchor.y - height, width, height};
+        DrawTexturePro(*tex, src, dest, Vector2{0.0f, 0.0f}, 0.0f, tint);
+    } else if (tex) DrawSpriteBottom(*tex, anchor, height, tint);
     else     DrawMissingSprite(anchor, height);
 
     // Health bar right above the head
-    const float barW = BarWidth(m_kind) * k;
+    const float barW = (m_bossType == BossType::NONE ? BarWidth(m_kind)
+                                                      : std::max(90.0f, m_spriteHeight * 0.85f)) * k;
     const float barH = BarHeight(m_kind) * k;
     const float bx = s.x - barW / 2.0f;
     const float by = anchor.y - height - barH - 3.0f * k;
@@ -142,6 +175,6 @@ void Enemy::Draw(const GameMap& map, const Texture2D* tex) const {
                                      : Color{235, 70, 70, 255};
     DrawRectangleRec(Rectangle{bx - 1.0f, by - 1.0f, barW + 2.0f, barH + 2.0f}, Color{0, 0, 0, 200});
     DrawRectangleRec(Rectangle{bx, by, barW * ratio, barH}, fill);
-    if (m_kind == 2)   // bosses get a gold frame
+    if (m_kind == 2)
         DrawRectangleLinesEx(Rectangle{bx - 1.0f, by - 1.0f, barW + 2.0f, barH + 2.0f}, 1.5f, GOLD);
 }

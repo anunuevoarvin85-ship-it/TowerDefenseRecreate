@@ -127,7 +127,7 @@ void Game::StartGame(MapType map) {
     m_projectiles.Clear();
     m_towers.Reset(map, GetTowerSlots(map));
     m_cheats.Reset();
-    m_waves.Reset(static_cast<int>(GetPaths(map).size()));
+    m_waves.Reset(map, static_cast<int>(GetPaths(map).size()));
     m_coins = GetMapConfig(map).startCoins;
     m_kingdomHealth = Rules::KingdomMaxHealth;
     m_enemiesDefeated = 0;
@@ -138,6 +138,10 @@ void Game::StartGame(MapType map) {
     m_messageTimer = 0.0f;
     m_bossBannerTimer = 0.0f;
     m_bossBannerWave = 0;
+    m_bossBarType = BossType::NONE;
+    m_bossBarHealth = 0.0f;
+    m_bossBarMaxHealth = 0.0f;
+    m_bossBarDisplayedHealth = 0.0f;
     m_debugPoints.clear();
     m_pauseView = PauseView::MENU;
     m_pending = PendingAction::NONE;
@@ -332,7 +336,7 @@ void Game::UpdateBattle(float dt) {
     if (!paths.empty()) {
         for (const SpawnRequest& s : spawns) {
             m_enemies.emplace_back(&paths[static_cast<std::size_t>(s.entrance) % paths.size()],
-                                   s.kind, m_nextEnemyId++, s.healthScale);
+                                   s.kind, m_nextEnemyId++, s.healthScale, s.bossType);
             if (s.kind == 2) Audio::Play(Sfx::BOSS);
         }
     }
@@ -368,6 +372,30 @@ void Game::UpdateBattle(float dt) {
         std::remove_if(m_enemies.begin(), m_enemies.end(),
                        [](const Enemy& e) { return e.IsDead() || e.HasReachedEnd(); }),
         m_enemies.end());
+
+    const Enemy* activeBoss = nullptr;
+    for (const Enemy& e : m_enemies) {
+        if (e.GetBossType() != BossType::NONE) {
+            activeBoss = &e;
+            break;
+        }
+    }
+    if (activeBoss == nullptr) {
+        m_bossBarType = BossType::NONE;
+        m_bossBarHealth = 0.0f;
+        m_bossBarMaxHealth = 0.0f;
+        m_bossBarDisplayedHealth = 0.0f;
+    } else {
+        if (m_bossBarType != activeBoss->GetBossType()) {
+            m_bossBarType = activeBoss->GetBossType();
+            m_bossBarDisplayedHealth = activeBoss->GetMaxHealth();
+        }
+        m_bossBarHealth = activeBoss->GetHealth();
+        m_bossBarMaxHealth = activeBoss->GetMaxHealth();
+        const float blend = std::clamp(dt * 8.0f, 0.0f, 1.0f);
+        m_bossBarDisplayedHealth +=
+            (m_bossBarHealth - m_bossBarDisplayedHealth) * blend;
+    }
 
     if (m_kingdomHealth <= 0) {
         m_selectedSlot = m_selectedTower = -1;
@@ -560,7 +588,9 @@ void Game::DrawPlaying() const {
     m_cheats.Draw(CurrentMap());
     m_towers.Draw(CurrentMap(), m_assets, m_hoveredSlot, m_selectedSlot, m_selectedTower, m_debugOverlay);
     for (const Enemy& e : m_enemies)
-        e.Draw(CurrentMap(), m_assets.Enemy(m_map, e.GetKind()));
+        e.Draw(CurrentMap(), e.GetBossType() == BossType::NONE
+                                 ? m_assets.Enemy(m_map, e.GetKind())
+                                 : m_assets.Boss(e.GetBossType()));
     m_projectiles.Draw(CurrentMap(), m_assets, m_map);
     m_cheats.DrawTargeting(CurrentMap(), GetMousePosition());
     if (m_selectedSlot >= 0)       DrawShop();
@@ -568,6 +598,7 @@ void Game::DrawPlaying() const {
     DrawMessage();
     DrawBossBanner();
     DrawHud();
+    DrawBossHealthBar();
     if (m_debugOverlay) DrawDebugOverlay();
 }
 
@@ -593,6 +624,40 @@ void Game::DrawBossBanner() const {
 
     const std::string sub = "WAVE " + std::to_string(m_bossBannerWave) + " / " + std::to_string(TotalWaves);
     DrawCentered(sub.c_str(), cx, kBossBannerY + 138.0f, 40, Fade(GOLD, alpha));
+}
+
+void Game::DrawBossHealthBar() const {
+    if (m_bossBarType == BossType::NONE || m_bossBarMaxHealth <= 0.0f) return;
+
+    const BossStats& boss = GetBossStats(m_bossBarType);
+    const bool wave20 = m_bossBarType == BossType::SUN_PHARAOH ||
+                        m_bossBarType == BossType::IRONFANG_WARLORD ||
+                        m_bossBarType == BossType::INFERNAL_OVERLORD;
+    const float pulse = wave20 ? 0.5f + 0.5f * std::sin(static_cast<float>(GetTime()) * 5.0f) : 0.0f;
+    const Rectangle panel{(kW - 760.0f) / 2.0f, 76.0f, 760.0f, 58.0f};
+    const Rectangle bar{panel.x + 14.0f, panel.y + 35.0f, panel.width - 28.0f, 12.0f};
+    const Color frame = wave20 ? Color{255, static_cast<unsigned char>(150.0f + 70.0f * pulse), 55, 255}
+                               : Color{235, 195, 110, 255};
+    const Color fill = wave20 ? Color{210, 35, 40, 255} : Color{190, 60, 45, 255};
+    const float ratio = std::clamp(m_bossBarDisplayedHealth / m_bossBarMaxHealth, 0.0f, 1.0f);
+
+    DrawRectangleRec(panel, Color{22, 12, 12, 235});
+    DrawRectangleLinesEx(panel, 2.0f + pulse, frame);
+    Ui::Text(boss.name, static_cast<int>(panel.x + 16.0f),
+             static_cast<int>(panel.y + 4.0f), 24, frame);
+    const int hp = std::max(0, static_cast<int>(std::ceil(m_bossBarHealth)));
+    const int maxHp = static_cast<int>(std::ceil(m_bossBarMaxHealth));
+    const int percent = static_cast<int>(std::round(
+        std::clamp(m_bossBarHealth / m_bossBarMaxHealth, 0.0f, 1.0f) * 100.0f));
+    const std::string hpText = std::to_string(hp) + " / " + std::to_string(maxHp) +
+                               "  (" + std::to_string(percent) + "%)";
+    const int hpWidth = Ui::Width(hpText.c_str(), 22);
+    Ui::Text(hpText.c_str(), static_cast<int>(panel.x + panel.width - hpWidth - 16.0f),
+             static_cast<int>(panel.y + 5.0f), 22, RAYWHITE);
+    DrawRectangleRec(bar, Color{0, 0, 0, 220});
+    DrawRectangleRec(Rectangle{bar.x + 2.0f, bar.y + 2.0f,
+                               (bar.width - 4.0f) * ratio, bar.height - 4.0f}, fill);
+    DrawRectangleLinesEx(bar, 1.0f, frame);
 }
 
 void Game::DrawPaused() const {

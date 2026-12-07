@@ -1,5 +1,5 @@
 #pragma once
-#include "../chaetcodes/cheat.h"
+#include "../chaetcodes/cheat.hpp"
 #include "AudioManager.hpp"
 #include "Button.hpp"
 #include "Enemy.hpp"
@@ -55,6 +55,7 @@ private:
     void DrawTowerPanel() const;
     void DrawMessage() const;
     void DrawBossBanner() const;
+    void DrawBossHealthBar() const;
     void DrawHud() const;
     void DrawResults() const;
     void DrawPaused() const;
@@ -118,6 +119,10 @@ private:
     
     float                m_bossBannerTimer = 0.0f;   
     int                  m_bossBannerWave  = 0;
+    BossType             m_bossBarType = BossType::NONE;
+    float                m_bossBarHealth = 0.0f;
+    float                m_bossBarMaxHealth = 0.0f;
+    float                m_bossBarDisplayedHealth = 0.0f;
 
     // Debug tool (F1)
     bool                 m_debugOverlay = false;

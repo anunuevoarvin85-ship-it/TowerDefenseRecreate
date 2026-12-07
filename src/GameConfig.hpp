@@ -50,3 +50,28 @@ struct EnemyStats {
     float radius;    // hit radius in map pixels
 };
 const EnemyStats& GetEnemyStats(int kind);   // 0 easy, 1 medium, 2 boss
+
+enum class BossType {
+    NONE,
+    SCORPION_TYRANT,
+    SUN_PHARAOH,
+    ELDER_TREANT,
+    IRONFANG_WARLORD,
+    CERBERUS,
+    INFERNAL_OVERLORD
+};
+
+struct BossStats {
+    const char* name;
+    float health;
+    int damage;
+    int reward;
+    float speed;
+    float defense;
+    float radius;
+    float spriteHeight;
+    int animationFrames;
+    float animationSpeed;
+};
+
+const BossStats& GetBossStats(BossType type);
