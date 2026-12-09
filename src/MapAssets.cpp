@@ -5,25 +5,21 @@
 #include <array>
 #include <cctype>
 #include <cstddef>
+#include <filesystem>
 #include <string>
 #include <utility>
 #include <vector>
 
 namespace {
+    namespace fs = std::filesystem;
+
     
     const std::array<const char*, MapCount> kTowerFolders    = {"Forrest Towers", "Desert Towers", "Devil Towers"};
+    const std::array<const char*, MapCount> kEnemyFolders    = {"Forest", "Desert", "Devil"};
     const std::array<const char*, MapCount> kParticleFolders = {"Forest", "Desert", "Devils"};
 
-   
     const std::array<const char*, TowerLineCount> kBulletNames = {"CannonAmmo", "Arrow", "MagicOrb"};
 
-    std::string Lower(const std::string& s) {
-        std::string out;
-        for (char c : s) out.push_back(static_cast<char>(std::tolower(static_cast<unsigned char>(c))));
-        return out;
-    }
-
-   
     std::string ResolveDir(const std::string& parent, const std::string& sub) {
         const std::string dir = parent + "/" + sub;
         if (DirectoryExists(dir.c_str())) return dir;
@@ -71,10 +67,29 @@ namespace {
     
     std::vector<std::string> ListImages(const std::string& dir) {
         std::vector<std::string> out;
-        if (!DirectoryExists(dir.c_str())) return out;
-        FilePathList files = LoadDirectoryFilesEx(dir.c_str(), ".png;.jpg;.jpeg", false);
-        for (unsigned int i = 0; i < files.count; ++i) out.emplace_back(files.paths[i]);
-        UnloadDirectoryFiles(files);
+        std::error_code error;
+        fs::directory_iterator file(dir, error);
+        if (error) {
+            TraceLog(LOG_WARNING, "Could not scan enemy folder '%s': %s", dir.c_str(), error.message().c_str());
+            return out;
+        }
+        const fs::directory_iterator end;
+        while (file != end) {
+            if (file->is_regular_file(error)) {
+                std::string extension = file->path().extension().string();
+                std::transform(extension.begin(), extension.end(), extension.begin(),
+                    [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+                if (extension == ".png" || extension == ".jpg" || extension == ".jpeg")
+                    out.emplace_back(file->path().string());
+            }
+            if (error)
+                TraceLog(LOG_WARNING, "Could not inspect enemy image in '%s': %s", dir.c_str(), error.message().c_str());
+            file.increment(error);
+            if (error) {
+                TraceLog(LOG_WARNING, "Error scanning enemy folder '%s': %s", dir.c_str(), error.message().c_str());
+                error.clear();
+            }
+        }
         std::sort(out.begin(), out.end());
         return out;
     }
@@ -111,7 +126,7 @@ MapAssets::MapAssets() {
         const MapConfig& cfg = GetMapConfig(type);
         const auto mi = static_cast<std::size_t>(m);
 
-        const std::string enemyDir = ResolveDir("assets/textures/enemies", Lower(ToString(type)));
+        const std::string enemyDir = ResolveDir("assets/textures/enemies", kEnemyFolders[mi]);
         for (std::size_t k = 0; k < 3; ++k) {
             m_enemies[mi][k] = (cfg.enemyNames[k][0] == '\0')
                 ? LoadEnemyFromFolder(enemyDir, k)

@@ -1,4 +1,3 @@
-
 #define MyAppName "Tower Defense"
 #define MyAppVersion "1.0.0"
 #define MyAppExeName "TowerDefense.exe"

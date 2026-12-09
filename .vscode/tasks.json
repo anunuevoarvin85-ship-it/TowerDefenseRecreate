@@ -5,6 +5,8 @@
             "label": "Build Tower Defense",
             "type": "shell",
             "command": "C:/raylib/w64devkit/bin/g++.exe",
+            "dependsOn": ["Copy game assets to build folder"],
+            "dependsOrder": "sequence",
             "args": [
                 "src/main.cpp",
                 "src/Game.cpp",
@@ -47,6 +49,20 @@
                 "isDefault": true
             },
             "problemMatcher": ["$gcc"]
+        },
+        {
+            "label": "Copy game assets to build folder",
+            "type": "shell",
+            "command": "powershell.exe",
+            "args": [
+                "-NoProfile",
+                "-Command",
+                "New-Item -ItemType Directory -Force -Path 'build\\assets' | Out-Null; Copy-Item -Path 'assets\\*' -Destination 'build\\assets' -Recurse -Force"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": []
         }
     ]
 }

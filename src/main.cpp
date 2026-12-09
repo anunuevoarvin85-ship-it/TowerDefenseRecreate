@@ -2,11 +2,13 @@
 #include "raylib.h"
 
 int main() {
-    ChangeDirectory(GetApplicationDirectory());
-    if (!DirectoryExists("Assets")) ChangeDirectory("..");
+    const char* applicationDirectory = GetApplicationDirectory();
+    ChangeDirectory(applicationDirectory);
+    if (!DirectoryExists("assets")) ChangeDirectory("..");
 
-    TraceLog(LOG_WARNING, "CWD: %s", GetWorkingDirectory());
-    TraceLog(LOG_WARNING, "Assets exists: %d", DirectoryExists("Assets"));
+    TraceLog(LOG_INFO, "CWD: %s", GetWorkingDirectory());
+    if (!DirectoryExists("assets"))
+        TraceLog(LOG_WARNING, "Asset folder not found beside executable or in its parent folder");
 
     Game game;
     game.Run();

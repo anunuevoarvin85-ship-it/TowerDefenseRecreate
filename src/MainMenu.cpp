@@ -57,7 +57,7 @@ namespace {
     struct Member { const char* role; const char* name; };
     const std::array<Member, 7> kDevelopers = {{
         {"Manager", "David Jeremiah Paulo"},
-        {"Artist", "Arvin Anunuevo"},
+        {"Artist and Assistant Developer", "Arvin Anunuevo"},
         {"Tester", "Kailen Dingle"},
         {"Audio",  "Jasmine Puebla"},
         {"Tester", "April Lutao"},
@@ -69,8 +69,8 @@ namespace {
         "Game built with raylib - raylib.com",
         "Font: Cinzel by Natanael Gama",
         "Map, enemy and tower artwork: Created by Arvin Anunuevo",
-        "Developed by Marianne B. Oledan",
-        "Sound effects: raylib",
+        "Developed by DevCore",
+        "Music: Credits to the owner",
         "Made with C++ and the C++ Standard Library"
     };
 
@@ -128,7 +128,7 @@ namespace {
 
     // Loads a map picture shrunk to the card size, so the menu uses very little memory.
     TextureHandle LoadPreview(int mapIndex) {
-        const std::string path = FindAsset("assets/textures", kMapNames[static_cast<std::size_t>(mapIndex)],
+        const std::string path = FindAsset("assets/textures/maps", kMapNames[static_cast<std::size_t>(mapIndex)],
                                            ".png;.jpg;.jpeg");
         if (path.empty()) return TextureHandle{};
 

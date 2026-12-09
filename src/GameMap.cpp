@@ -12,7 +12,7 @@ namespace {
     const std::array<const char*, MapCount> kMapNames = {"Forest", "Desert", "Devil"};
 
     std::string FindMapFile(MapType type) {
-        return FindAsset("assets/textures", kMapNames[static_cast<std::size_t>(type)], ".png;.jpg;.jpeg");
+        return FindAsset("assets/textures/maps", kMapNames[static_cast<std::size_t>(type)], ".png;.jpg;.jpeg");
     }
 }
 
@@ -53,7 +53,7 @@ void GameMap::Draw() const {
     DrawRectangleRec(m_dest, Color{40, 30, 35, 255});
     const std::string line1 = std::string(ToString(m_type)) + " map is not available yet";
     const std::string line2 = std::string("Expected an image named '") +
-                              kMapNames[static_cast<std::size_t>(m_type)] + "' in assets/textures";
+                              kMapNames[static_cast<std::size_t>(m_type)] + "' in assets/textures/maps";
     const int cx = Config::ScreenWidth / 2;
     Ui::Text(line1.c_str(), cx - Ui::Width(line1.c_str(), 56) / 2, 440, 56, GOLD);
     Ui::Text(line2.c_str(), cx - Ui::Width(line2.c_str(), 32) / 2, 530, 32, RAYWHITE);
