@@ -1,6 +1,6 @@
 #include "Button.hpp"
 #include "AudioManager.hpp"
-#include "Fonts.hpp"
+#include "fonts.hpp"
 #include <utility>
 
 Button::Button(Rectangle bounds, std::string label)

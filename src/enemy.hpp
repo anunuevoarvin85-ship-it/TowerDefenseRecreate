@@ -1,7 +1,7 @@
 #pragma once
 #include "GameConfig.hpp"
 #include "GameMap.hpp"
-#include "Path.hpp"
+#include "path.hpp"
 #include <cstddef>
 #include <raylib.h>
 
@@ -15,7 +15,7 @@ public:
           BossType bossType = BossType::NONE);
 
     void Update(float dt);                                      // speed * dt, frame-rate independent
-    void Draw(const GameMap& map, const Texture2D* tex) const;  // tex may be nullptr (missing asset)
+    void Draw(const GameMap& map, const Texture2D* tex, bool spriteFacesLeft = false) const;
     void TakeDamage(float amount);
     void ApplySlow(float duration, float speedMultiplier);
     void ApplyStun(float duration);

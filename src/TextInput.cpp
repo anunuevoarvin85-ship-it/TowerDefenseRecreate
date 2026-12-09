@@ -1,5 +1,5 @@
 #include "TextInput.hpp"
-#include "Fonts.hpp"
+#include "fonts.hpp"
 #include <cmath>
 
 TextInput::TextInput(std::size_t maxLength) : m_maxLength(maxLength) {}

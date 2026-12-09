@@ -1,6 +1,6 @@
 #include "MapAssets.hpp"
 #include "AssetFinder.hpp"
-#include "Fonts.hpp"
+#include "fonts.hpp"
 #include <algorithm>
 #include <array>
 #include <cctype>

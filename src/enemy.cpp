@@ -1,8 +1,9 @@
-#include "Enemy.hpp"
+#include "enemy.hpp"
 #include "GameConfig.hpp"
 #include "MapAssets.hpp"
 #include <algorithm>
 #include <raymath.h>
+#include <cmath>
 
 namespace {
     constexpr float kHitFlashTime = 0.15f;
@@ -129,7 +130,7 @@ void Enemy::Update(float dt) {
     }
 }
 
-void Enemy::Draw(const GameMap& map, const Texture2D* tex) const {
+void Enemy::Draw(const GameMap& map, const Texture2D* tex, bool spriteFacesLeft) const {
     const Vector2 s = map.ToScreen(m_pos);
     const float k = map.GetScale();
 
@@ -148,7 +149,16 @@ void Enemy::Draw(const GameMap& map, const Texture2D* tex) const {
     const auto g = static_cast<unsigned char>(255.0f - 150.0f * flash);
     const Color tint{255, g, g, 255};
 
-    const Vector2 anchor{s.x, s.y + 10.0f * k};   // the feet
+    const Vector2 ground{s.x, s.y + 10.0f * k};   // nakatigil na pwesto ng paa
+
+    // Bounce: tumatalon lang habang naglalakad (hindi pag stunned o tapos na)
+    float bounce = 0.0f;
+    if (!m_reachedEnd && m_stunTimer <= 0.0f) {
+        const float amount = (m_bossType == BossType::NONE) ? 4.0f : 2.0f;  // taas ng talbog
+        bounce = std::fabs(std::sin((m_animationTime + m_id * 0.37f) * 9.0f)) * amount * k;
+    }
+    const Vector2 anchor{ground.x, ground.y - bounce};   // sprite lang ang tumatalbog
+
     if (tex && m_bossType != BossType::NONE) {
         const BossStats& boss = GetBossStats(m_bossType);
         const int frames = std::max(1, boss.animationFrames);
@@ -160,15 +170,24 @@ void Enemy::Draw(const GameMap& map, const Texture2D* tex) const {
         const float width = height * frameWidth / static_cast<float>(tex->height);
         const Rectangle dest{anchor.x - width / 2.0f, anchor.y - height, width, height};
         DrawTexturePro(*tex, src, dest, Vector2{0.0f, 0.0f}, 0.0f, tint);
-    } else if (tex) DrawSpriteBottom(*tex, anchor, height, tint);
-    else     DrawMissingSprite(anchor, height);
+    } else if (tex) {
+        const float width = height * static_cast<float>(tex->width) / static_cast<float>(tex->height);
+        const bool flip = (m_facingLeft != spriteFacesLeft);
+        const Rectangle src{0.0f, 0.0f,
+                            flip ? -static_cast<float>(tex->width) : static_cast<float>(tex->width),
+                            static_cast<float>(tex->height)};
+        const Rectangle dest{anchor.x - width / 2.0f, anchor.y - height, width, height};
+        DrawTexturePro(*tex, src, dest, Vector2{0.0f, 0.0f}, 0.0f, tint);
+    } else {
+        DrawMissingSprite(anchor, height);
+    }
 
-    // Health bar right above the head
+    // Health bar right above the head (nakatigil, gamit ang 'ground')
     const float barW = (m_bossType == BossType::NONE ? BarWidth(m_kind)
                                                       : std::max(90.0f, m_spriteHeight * 0.85f)) * k;
     const float barH = BarHeight(m_kind) * k;
     const float bx = s.x - barW / 2.0f;
-    const float by = anchor.y - height - barH - 3.0f * k;
+    const float by = ground.y - height - barH - 3.0f * k;
     const float ratio = std::clamp(m_health / m_maxHealth, 0.0f, 1.0f);
     const Color fill = ratio > 0.5f ? Color{90, 220, 90, 255}
                      : ratio > 0.25f ? Color{240, 170, 40, 255}

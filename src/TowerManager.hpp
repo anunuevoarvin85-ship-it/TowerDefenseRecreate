@@ -1,5 +1,5 @@
 #pragma once
-#include "Enemy.hpp"
+#include "enemy.hpp"
 #include "GameMap.hpp"
 #include "GameState.hpp"
 #include "MapAssets.hpp"

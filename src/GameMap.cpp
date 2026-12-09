@@ -1,7 +1,7 @@
 #include "GameMap.hpp"
 #include "AssetFinder.hpp"
 #include "Constants.hpp"
-#include "Fonts.hpp"
+#include "fonts.hpp"
 #include <algorithm>
 #include <array>
 #include <cstddef>

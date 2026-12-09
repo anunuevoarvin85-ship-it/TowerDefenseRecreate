@@ -1,7 +1,7 @@
 #include "Game.hpp"
 #include "Constants.hpp"
 #include "GameConfig.hpp"
-#include "Path.hpp"
+#include "path.hpp"
 #include <algorithm>
 #include <array>
 #include <cmath>
